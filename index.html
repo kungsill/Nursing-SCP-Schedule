@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Executive Schedule Calendar - Nursing Group</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Prompt', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Custom Animations */
+        .animate-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icons (SVG Components) ---
+        const Icons = {
+            Lock: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>,
+            Unlock: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>,
+            Calendar: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>,
+            Users: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
+            Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>,
+            Trash: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>,
+            Edit: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>,
+            ChevronLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>,
+            ChevronRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>,
+            X: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>,
+            Settings: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>,
+            Alert: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-500"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        };
+
+        // --- Mock Data / Defaults ---
+        const DEFAULT_PERSONNEL = [
+            { id: "1", name: "คุณสมชาย (CEO)", position: "ผู้อำนวยการ", color: "#EF4444" },
+            { id: "2", name: "คุณวิภา (HR)", position: "ผู้จัดการทั่วไป", color: "#10B981" },
+            { id: "3", name: "คุณก้อง (MKT)", position: "การตลาด", color: "#A855F7" },
+        ];
+
+        const DEFAULT_EVENTS = [
+            {
+                id: "1",
+                personnelId: "1",
+                date: new Date().toISOString().split("T")[0],
+                startTime: "09:00",
+                endTime: "12:00",
+                title: "ประชุมบอร์ดบริหาร",
+                description: "วาระการประชุมไตรมาสที่ 3 ที่ห้องประชุมใหญ่",
+            },
+        ];
+
+        // --- Styles Class Names ---
+        const styles = {
+            container: "max-w-[1400px] mx-auto p-4 md:p-6",
+            header: "flex flex-col md:flex-row justify-between items-center mb-6 bg-white px-6 py-4 rounded-2xl shadow-sm border border-gray-100",
+            titleContainer: "flex items-center gap-3",
+            titleIcon: "w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white",
+            titleText: "text-xl font-bold text-gray-800",
+            subTitle: "text-sm text-gray-400 font-normal",
+            clockContainer: "text-center hidden md:block",
+            clockTime: "text-4xl font-bold text-blue-600 tracking-wide",
+            clockDate: "text-gray-500 text-sm mt-1",
+            
+            // Buttons
+            btnAdmin: "bg-orange-400 hover:bg-orange-500 text-[#2D2727] px-5 py-2.5 rounded-full font-medium transition-colors flex items-center gap-2 shadow-sm text-sm border border-orange-400",
+            btnLogout: "bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-full font-medium transition-colors flex items-center gap-2 shadow-sm text-sm border border-purple-600",
+            btnLogin: "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-full font-medium transition-colors flex items-center gap-2 shadow-sm",
+            
+            // Navigation Bar
+            navBar: "bg-white rounded-2xl p-3 mb-4 shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4",
+            monthControl: "flex items-center gap-6",
+            navBtn: "w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-600 transition-colors",
+            monthTitle: "text-2xl font-bold text-gray-800 w-48 text-center",
+            
+            // Legend
+            legendContainer: "flex flex-wrap gap-2",
+            legendPill: "flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-50 border border-gray-100 text-sm text-gray-600",
+            legendDot: "w-3 h-3 rounded-full",
+
+            // Grid
+            gridContainer: "bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden",
+            gridHeader: "grid grid-cols-7 text-center text-sm font-semibold text-gray-500 py-4 border-b bg-white",
+            gridBody: "grid grid-cols-7 bg-white",
+            gridDay: "min-h-[140px] border-b border-r border-gray-100 p-2 relative hover:bg-gray-50/30 transition-colors cursor-pointer",
+            
+            // Day Cell
+            dateNum: "text-sm font-medium w-8 h-8 flex items-center justify-center rounded-full mx-auto mb-2",
+            dateCurrent: "bg-blue-600 text-white shadow-md",
+            dateNormal: "text-gray-500",
+            
+            // Events
+            eventPill: "text-[11px] font-medium rounded px-2 py-1 mb-1 text-white shadow-sm truncate w-full block text-center",
+            
+            // Modal & Forms (Admin)
+            input: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow",
+            label: "block text-sm font-medium text-gray-700 mb-1",
+            modalOverlay: "fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4",
+            modalContent: "bg-white rounded-2xl shadow-2xl w-full max-w-md md:max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200",
+        };
+
+        // --- Helper Hooks ---
+        const useCurrentTime = () => {
+            const [date, setDate] = useState(new Date());
+            useEffect(() => {
+                const timer = setInterval(() => setDate(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+            return date;
+        };
+
+        // --- App Component ---
+        function App() {
+            // --- State ---
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [showAdminDashboard, setShowAdminDashboard] = useState(false);
+            const [showLogin, setShowLogin] = useState(false);
+            const [password, setPassword] = useState("");
+            const [loginError, setLoginError] = useState("");
+
+            const [currentDate, setCurrentDate] = useState(new Date());
+            const [selectedDate, setSelectedDate] = useState(null);
+
+            // Confirmation Modal State
+            const [confirmModal, setConfirmModal] = useState({ show: false, message: "", onConfirm: null });
+
+            const currentTime = useCurrentTime();
+
+            // Data State
+            const [personnel, setPersonnel] = useState(() => {
+                const saved = localStorage.getItem("schedule_app_personnel");
+                return saved ? JSON.parse(saved) : DEFAULT_PERSONNEL;
+            });
+
+            const [events, setEvents] = useState(() => {
+                const saved = localStorage.getItem("schedule_app_events");
+                return saved ? JSON.parse(saved) : DEFAULT_EVENTS;
+            });
+
+            // Admin Tab State
+            const [adminTab, setAdminTab] = useState("schedule");
+            const [editingPerson, setEditingPerson] = useState(null);
+            const [editingEvent, setEditingEvent] = useState(null);
+
+            // Persistence
+            useEffect(() => {
+                localStorage.setItem("schedule_app_personnel", JSON.stringify(personnel));
+            }, [personnel]);
+
+            useEffect(() => {
+                localStorage.setItem("schedule_app_events", JSON.stringify(events));
+            }, [events]);
+
+            // --- Auth Handlers ---
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if (password === "10999") {
+                    setIsAdmin(true);
+                    setShowLogin(false);
+                    setPassword("");
+                    setLoginError("");
+                } else {
+                    setLoginError("รหัสผ่านไม่ถูกต้อง");
+                }
+            };
+
+            const logout = () => {
+                setIsAdmin(false);
+                setShowAdminDashboard(false);
+                setAdminTab("schedule");
+            };
+
+            // --- Date Helpers ---
+            const getDaysInMonth = (year, month) => {
+                return new Date(year, month + 1, 0).getDate();
+            };
+
+            const getFirstDayOfMonth = (year, month) => {
+                return new Date(year, month, 1).getDay();
+            };
+
+            const changeMonth = (offset) => {
+                const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + offset, 1);
+                setCurrentDate(newDate);
+            };
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = getDaysInMonth(year, month);
+            const firstDay = getFirstDayOfMonth(year, month);
+            const monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+            const dayHeaders = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+            const fullDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+
+            const formatHeaderDate = (date) => {
+                return `วัน${fullDays[date.getDay()]}ที่ ${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear() + 543}`;
+            };
+
+            const formatClock = (date) => {
+                return `${String(date.getHours()).padStart(2, '0')} : ${String(date.getMinutes()).padStart(2, '0')}`;
+            };
+
+            // --- CRUD Handlers (Personnel) ---
+            const savePerson = (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const formData = new FormData(form);
+                const newPerson = {
+                    id: editingPerson ? editingPerson.id : Date.now().toString(),
+                    name: formData.get("name"),
+                    position: formData.get("position"),
+                    color: formData.get("color"),
+                };
+
+                if (editingPerson) {
+                    setPersonnel(personnel.map(p => p.id === newPerson.id ? newPerson : p));
+                } else {
+                    setPersonnel([...personnel, newPerson]);
+                }
+                setEditingPerson(null);
+                form.reset();
+            };
+
+            const triggerDeletePerson = (id) => {
+                setConfirmModal({
+                    show: true,
+                    message: "ต้องการลบรายชื่อนี้ใช่หรือไม่? ข้อมูลตารางงานของคนนี้จะถูกลบไปด้วย",
+                    onConfirm: () => {
+                        setPersonnel(personnel.filter(p => p.id !== id));
+                        setEvents(events.filter(ev => ev.personnelId !== id));
+                        setConfirmModal({ show: false, message: "", onConfirm: null });
+                    }
+                });
+            };
+
+            // --- CRUD Handlers (Events) ---
+            const saveEvent = (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const formData = new FormData(form);
+                
+                const newEvent = {
+                    id: editingEvent ? editingEvent.id : Date.now().toString(),
+                    personnelId: formData.get("personnelId"),
+                    date: formData.get("date"),
+                    startTime: formData.get("startTime"),
+                    endTime: formData.get("endTime"),
+                    title: formData.get("title"),
+                    description: formData.get("description"),
+                };
+
+                if (editingEvent) {
+                    setEvents(events.map(ev => ev.id === newEvent.id ? newEvent : ev));
+                } else {
+                    setEvents([...events, newEvent]);
+                }
+                setEditingEvent(null);
+                form.reset();
+            };
+
+            const triggerDeleteEvent = (id) => {
+                setConfirmModal({
+                    show: true,
+                    message: "ต้องการลบตารางงานนี้ใช่หรือไม่?",
+                    onConfirm: () => {
+                        setEvents(events.filter(ev => ev.id !== id));
+                        setConfirmModal({ show: false, message: "", onConfirm: null });
+                    }
+                });
+            };
+
+            // --- Views ---
+
+            const renderCalendar = () => {
+                const days = [];
+                // Padding
+                for (let i = 0; i < firstDay; i++) {
+                    days.push(<div key={`pad-${i}`} className="min-h-[140px] border-b border-r border-gray-100 bg-gray-50/20"></div>);
+                }
+                // Days
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const dayEvents = events.filter(e => e.date === dateStr);
+                    const isToday = new Date().toISOString().split("T")[0] === dateStr;
+                    
+                    days.push(
+                        <div 
+                        key={day} 
+                        onClick={() => setSelectedDate(dateStr)}
+                        className={styles.gridDay}
+                        >
+                        <div className={`${styles.dateNum} ${isToday ? styles.dateCurrent : styles.dateNormal}`}>
+                            {day}
+                        </div>
+                        <div className="space-y-1 mt-2">
+                            {dayEvents.slice(0, 3).map(ev => {
+                                // Find person color
+                                const person = personnel.find(p => p.id === ev.personnelId);
+                                const bgColor = person ? person.color : '#EF4444'; // default red
+
+                                return (
+                                    <div key={ev.id} className={styles.eventPill} style={{ backgroundColor: bgColor }}> 
+                                        <span className="opacity-90 mr-1">{ev.startTime}</span> 
+                                        {ev.title}
+                                    </div>
+                                );
+                            })}
+                            {dayEvents.length > 3 && <div className="text-[10px] text-gray-400 text-center">+{dayEvents.length - 3} รายการ</div>}
+                        </div>
+                        </div>
+                    );
+                }
+                return days;
+            };
+
+            const getEventsForSelectedDate = () => {
+                if (!selectedDate) return [];
+                return events.filter(e => e.date === selectedDate).sort((a, b) => a.startTime.localeCompare(b.startTime));
+            };
+
+            return (
+                <div className={styles.container}>
+                    {/* Header */}
+                    <header className={styles.header}>
+                        <div className={styles.titleContainer}>
+                            <div className={styles.titleIcon}>
+                                <Icons.Calendar />
+                            </div>
+                            <div>
+                                <h1 className={styles.titleText}>ตารางงานผู้บริหาร กลุ่มการพยาบาล</h1>
+                                <p className={styles.subTitle}>โรงพยาบาลสีชมพู</p>
+                            </div>
+                        </div>
+
+                        <div className={styles.clockContainer}>
+                            <div className={styles.clockTime}>{formatClock(currentTime)}</div>
+                            <div className={styles.clockDate}>{formatHeaderDate(currentTime)}</div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                            {isAdmin ? (
+                                <>
+                                {showAdminDashboard ? (
+                                    <button onClick={() => setShowAdminDashboard(false)} className={styles.btnAdmin}>
+                                        <Icons.ChevronLeft /> กลับไปปฏิทิน
+                                    </button>
+                                ) : (
+                                    <button onClick={() => setShowAdminDashboard(true)} className={styles.btnAdmin}>
+                                    <Icons.Settings /> จัดการระบบ
+                                    </button>
+                                )}
+                                <button onClick={logout} className={styles.btnLogout}>
+                                    <Icons.User /> ออกจากระบบ (Admin)
+                                </button>
+                                </>
+                            ) : (
+                                <button onClick={() => setShowLogin(true)} className={styles.btnLogin}>
+                                <Icons.Lock />
+                                เข้าสู่ระบบ
+                                </button>
+                            )}
+                        </div>
+                    </header>
+
+                    {/* Admin Dashboard View */}
+                    {isAdmin && showAdminDashboard ? (
+                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 animate-in fade-in zoom-in duration-300">
+                        {/* Sidebar */}
+                        <div className="lg:col-span-1 space-y-4">
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-4 border-b bg-gray-50">
+                                    <h2 className="font-semibold text-gray-700">เมนูจัดการ</h2>
+                                </div>
+                                <div className="p-2 space-y-1">
+                                    <button 
+                                    onClick={() => { setAdminTab("schedule"); setEditingEvent(null); }}
+                                    className={`w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 transition-colors ${adminTab === 'schedule' ? 'bg-orange-50 text-orange-600 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}
+                                    >
+                                    <Icons.Calendar /> จัดการตารางงาน
+                                    </button>
+                                    <button 
+                                    onClick={() => { setAdminTab("personnel"); setEditingPerson(null); }}
+                                    className={`w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 transition-colors ${adminTab === 'personnel' ? 'bg-orange-50 text-orange-600 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}
+                                    >
+                                    <Icons.Users /> จัดการบุคลากร
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Editor Area */}
+                        <div className="lg:col-span-3">
+                            {adminTab === "schedule" ? (
+                            <div className="space-y-6">
+                                {/* Event Form */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
+                                    <h3 className="font-semibold text-gray-700">{editingEvent ? 'แก้ไขตารางงาน' : 'เพิ่มตารางงานใหม่'}</h3>
+                                    {editingEvent && <button onClick={() => setEditingEvent(null)} className="text-xs text-blue-600 hover:underline">ยกเลิกแก้ไข</button>}
+                                </div>
+                                <div className="p-6">
+                                    <form onSubmit={saveEvent} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="col-span-2 md:col-span-1">
+                                            <label className={styles.label}>บุคลากร</label>
+                                            <select name="personnelId" required defaultValue={editingEvent?.personnelId} className={styles.input}>
+                                            <option value="">เลือกบุคลากร...</option>
+                                            {personnel.map(p => <option key={p.id} value={p.id}>{p.name} - {p.position}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="col-span-2 md:col-span-1">
+                                            <label className={styles.label}>วันที่</label>
+                                            <input type="date" name="date" required defaultValue={editingEvent?.date} className={styles.input} />
+                                        </div>
+                                        <div>
+                                            <label className={styles.label}>เวลาเริ่ม</label>
+                                            <input type="time" name="startTime" required defaultValue={editingEvent?.startTime} className={styles.input} />
+                                        </div>
+                                        <div>
+                                            <label className={styles.label}>เวลาสิ้นสุด</label>
+                                            <input type="time" name="endTime" required defaultValue={editingEvent?.endTime} className={styles.input} />
+                                        </div>
+                                        <div className="col-span-2">
+                                            <label className={styles.label}>หัวข้อตารางงาน</label>
+                                            <input type="text" name="title" placeholder="เช่น ประชุม, ตรวจงาน" required defaultValue={editingEvent?.title} className={styles.input} />
+                                        </div>
+                                        <div className="col-span-2">
+                                            <label className={styles.label}>รายละเอียดเพิ่มเติม</label>
+                                            <textarea name="description" rows={2} defaultValue={editingEvent?.description} className={styles.input}></textarea>
+                                        </div>
+                                        <div className="col-span-2 mt-4">
+                                            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                                            {editingEvent ? <Icons.Edit /> : <Icons.Plus />}
+                                            {editingEvent ? 'บันทึกการแก้ไข' : 'เพิ่มตารางงาน'}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                                </div>
+                                
+                                {/* List of events */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                    <div className="p-4 border-b bg-gray-50">
+                                        <h3 className="font-semibold text-gray-700">รายการล่าสุด</h3>
+                                    </div>
+                                    <div className="divide-y">
+                                        {events.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10).map(ev => {
+                                            const person = personnel.find(p => p.id === ev.personnelId);
+                                            return (
+                                                <div key={ev.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
+                                                    <div>
+                                                        <h4 className="font-medium text-gray-900">{ev.title}</h4>
+                                                        <div className="text-sm text-gray-500 flex gap-2">
+                                                            <span>{person?.name}</span>
+                                                            <span>•</span>
+                                                            <span>{ev.date} {ev.startTime}</span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex gap-2">
+                                                        <button onClick={() => setEditingEvent(ev)} className="p-2 text-blue-600 hover:bg-blue-50 rounded"><Icons.Edit /></button>
+                                                        <button onClick={() => triggerDeleteEvent(ev.id)} className="p-2 text-red-600 hover:bg-red-50 rounded"><Icons.Trash /></button>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                            ) : (
+                            // Personnel Editor
+                            <div className="space-y-6">
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
+                                    <h3 className="font-semibold text-gray-700">{editingPerson ? 'แก้ไขข้อมูลบุคลากร' : 'เพิ่มบุคลากรใหม่'}</h3>
+                                    {editingPerson && <button onClick={() => setEditingPerson(null)} className="text-xs text-blue-600 hover:underline">ยกเลิกแก้ไข</button>}
+                                </div>
+                                <div className="p-6">
+                                    <form onSubmit={savePerson} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="col-span-2">
+                                            <label className={styles.label}>ชื่อ - นามสกุล</label>
+                                            <input type="text" name="name" placeholder="เช่น คุณสมชาย (CEO)" required defaultValue={editingPerson?.name} className={styles.input} />
+                                        </div>
+                                        <div>
+                                            <label className={styles.label}>ตำแหน่ง</label>
+                                            <input type="text" name="position" required defaultValue={editingPerson?.position} className={styles.input} />
+                                        </div>
+                                        <div>
+                                            <label className={styles.label}>สีประจำตัว</label>
+                                            <input type="color" name="color" defaultValue={editingPerson?.color || "#3B82F6"} className="w-full h-[42px] p-1 border rounded-lg cursor-pointer" />
+                                        </div>
+                                        <div className="col-span-2 mt-4">
+                                            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                                            {editingPerson ? <Icons.Edit /> : <Icons.Plus />}
+                                            {editingPerson ? 'บันทึกการแก้ไข' : 'เพิ่มรายชื่อ'}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                                </div>
+
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                    <div className="p-4 border-b bg-gray-50">
+                                        <h3 className="font-semibold text-gray-700">รายชื่อบุคลากร</h3>
+                                    </div>
+                                    <div className="divide-y">
+                                    {personnel.map(p => (
+                                        <div key={p.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-full shadow-sm" style={{ backgroundColor: p.color }}></div>
+                                            <div>
+                                            <h4 className="font-medium text-gray-900">{p.name}</h4>
+                                            <p className="text-sm text-gray-500">{p.position}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => setEditingPerson(p)} className="p-2 text-blue-600 hover:bg-blue-50 rounded"><Icons.Edit /></button>
+                                            <button onClick={() => triggerDeletePerson(p.id)} className="p-2 text-red-600 hover:bg-red-50 rounded"><Icons.Trash /></button>
+                                        </div>
+                                        </div>
+                                    ))}
+                                    </div>
+                                </div>
+                            </div>
+                            )}
+                        </div>
+                        </div>
+                    ) : (
+                        // --- Calendar View (Default) ---
+                        <>
+                        {/* Navigation Bar & Legend */}
+                        <div className={styles.navBar}>
+                            {/* Month Control */}
+                            <div className={styles.monthControl}>
+                            <button onClick={() => changeMonth(-1)} className={styles.navBtn}>
+                                <Icons.ChevronLeft />
+                            </button>
+                            <h2 className={styles.monthTitle}>
+                                {monthNames[month]} {year + 543}
+                            </h2>
+                            <button onClick={() => changeMonth(1)} className={styles.navBtn}>
+                                <Icons.ChevronRight />
+                            </button>
+                            </div>
+                            
+                            {/* Legend */}
+                            <div className={styles.legendContainer}>
+                            {personnel.map(p => (
+                                <div key={p.id} className={styles.legendPill}>
+                                <div className={styles.legendDot} style={{ backgroundColor: p.color }}></div>
+                                <span>{p.name}</span>
+                                </div>
+                            ))}
+                            </div>
+                        </div>
+
+                        {/* Calendar Grid */}
+                        <div className={styles.gridContainer}>
+                            <div className={styles.gridHeader}>
+                            {dayHeaders.map((day, i) => (
+                                <div key={i} className={i === 0 || i === 6 ? (i === 0 ? 'text-red-500' : 'text-blue-500') : ''}>{day}</div>
+                            ))}
+                            </div>
+                            <div className={styles.gridBody}>
+                            {renderCalendar()}
+                            </div>
+                        </div>
+                        </>
+                    )}
+
+                    {/* --- Login Modal --- */}
+                    {showLogin && (
+                        <div className={styles.modalOverlay} onClick={() => setShowLogin(false)}>
+                        <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+                            <div className="p-8">
+                            <div className="flex justify-between items-center mb-6">
+                                <div>
+                                <h3 className="text-2xl font-bold text-gray-800">เข้าสู่ระบบ</h3>
+                                <p className="text-gray-500 text-sm mt-1">สำหรับผู้ดูแลระบบ (โรงพยาบาลสีชมพู)</p>
+                                </div>
+                                <button onClick={() => setShowLogin(false)} className="text-gray-400 hover:text-gray-600"><Icons.X /></button>
+                            </div>
+                            <form onSubmit={handleLogin} className="space-y-5">
+                                <div>
+                                <label className={styles.label}>รหัสผ่าน</label>
+                                <input 
+                                    type="password" 
+                                    value={password}
+                                    onChange={e => setPassword(e.target.value)}
+                                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg tracking-widest"
+                                    placeholder="••••••"
+                                    autoFocus
+                                />
+                                {loginError && <p className="text-red-500 text-sm mt-2 flex items-center gap-1"><span className="w-1 h-1 bg-red-500 rounded-full"></span>{loginError}</p>}
+                                </div>
+                                <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-lg shadow-lg shadow-blue-200 transition-all hover:shadow-xl transform hover:-translate-y-0.5">
+                                ยืนยันตัวตน
+                                </button>
+                            </form>
+                            </div>
+                        </div>
+                        </div>
+                    )}
+
+                     {/* --- Delete Confirmation Modal --- */}
+                     {confirmModal.show && (
+                        <div className={styles.modalOverlay} onClick={() => setConfirmModal({ ...confirmModal, show: false })}>
+                            <div className={styles.modalContent} style={{maxWidth: '400px'}} onClick={e => e.stopPropagation()}>
+                                <div className="p-6">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                                            <Icons.Alert />
+                                        </div>
+                                        <h3 className="text-lg font-bold text-gray-800">ยืนยันการลบ</h3>
+                                    </div>
+                                    <p className="text-gray-600 mb-6 ml-13">{confirmModal.message}</p>
+                                    <div className="flex gap-3 justify-end">
+                                        <button 
+                                            onClick={() => setConfirmModal({ ...confirmModal, show: false })}
+                                            className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium transition-colors"
+                                        >
+                                            ยกเลิก
+                                        </button>
+                                        <button 
+                                            onClick={confirmModal.onConfirm}
+                                            className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium shadow-sm transition-colors"
+                                        >
+                                            ลบข้อมูล
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- Day Detail Modal --- */}
+                    {selectedDate && (
+                        <div className={styles.modalOverlay} onClick={() => setSelectedDate(null)}>
+                        <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+                            <div className="bg-gradient-to-r from-blue-600 to-blue-500 p-6 text-white relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-4 opacity-10 transform translate-x-4 -translate-y-4">
+                                <Icons.Calendar />
+                                </div>
+                                <h3 className="text-2xl font-bold relative z-10">
+                                {new Date(selectedDate).getDate()} {monthNames[new Date(selectedDate).getMonth()]} {new Date(selectedDate).getFullYear() + 543}
+                                </h3>
+                                <p className="opacity-90 relative z-10 text-blue-100">รายละเอียดตารางงาน</p>
+                                <button onClick={() => setSelectedDate(null)} className="absolute top-4 right-4 text-white/70 hover:text-white z-20 bg-white/10 rounded-full p-1"><Icons.X /></button>
+                            </div>
+                            <div className="p-0 max-h-[60vh] overflow-y-auto">
+                                {getEventsForSelectedDate().length > 0 ? (
+                                <div className="divide-y divide-gray-100">
+                                    {getEventsForSelectedDate().map(ev => {
+                                    const person = personnel.find(p => p.id === ev.personnelId);
+                                    return (
+                                        <div key={ev.id} className="p-5 hover:bg-gray-50 transition-colors">
+                                        <div className="flex gap-4">
+                                            <div className="flex flex-col items-center pt-1">
+                                                <div className="text-sm font-bold text-gray-700">{ev.startTime}</div>
+                                                <div className="h-full w-0.5 bg-gray-200 my-1 rounded-full"></div>
+                                                <div className="text-xs text-gray-400">{ev.endTime}</div>
+                                            </div>
+                                            <div className="flex-1 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                <span className="w-2.5 h-2.5 rounded-full ring-2 ring-white shadow-sm" style={{ backgroundColor: person?.color }}></span>
+                                                <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{person?.position}</span>
+                                                </div>
+                                                <h4 className="text-lg font-bold text-gray-800 mb-1 leading-tight">{ev.title}</h4>
+                                                <p className="text-gray-600 text-sm mb-3 font-light">{ev.description}</p>
+                                                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-50">
+                                                <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] text-white font-bold shadow-sm" style={{ backgroundColor: person?.color }}>
+                                                    {person?.name.charAt(0)}
+                                                </div>
+                                                <span className="text-sm font-medium text-gray-700">{person?.name}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        </div>
+                                    )
+                                    })}
+                                </div>
+                                ) : (
+                                <div className="py-12 px-6 text-center flex flex-col items-center justify-center text-gray-400">
+                                    <div className="bg-gray-50 p-4 rounded-full mb-4">
+                                    <Icons.Calendar />
+                                    </div>
+                                    <p className="font-medium">ไม่มีตารางงานในวันนี้</p>
+                                    {isAdmin && <p className="text-xs mt-2 text-gray-400">คุณสามารถเพิ่มตารางงานได้จากปุ่มด้านล่าง</p>}
+                                </div>
+                                )}
+                            </div>
+                            {isAdmin && (
+                            <div className="p-4 bg-gray-50 border-t flex justify-end">
+                                <button onClick={() => { 
+                                    setSelectedDate(null); 
+                                    setEditingEvent({
+                                    id: "",
+                                    personnelId: personnel[0]?.id || "",
+                                    date: selectedDate,
+                                    startTime: "09:00",
+                                    endTime: "10:00",
+                                    title: "",
+                                    description: ""
+                                    }); 
+                                    setShowAdminDashboard(true);
+                                    setAdminTab("schedule"); 
+                                }} className="text-blue-600 text-sm font-semibold hover:bg-blue-50 px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+                                    <Icons.Plus /> เพิ่มรายการในวันนี้
+                                </button>
+                            </div>
+                            )}
+                        </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById("root"));
+        root.render(<App />);
+    </script>
+</body>
+</html>
